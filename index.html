@@ -3,7 +3,11 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <h6>eito8n v1.10
 <title>🌝🌚西文字ジェネレーター</title>
 
 <style>
@@ -160,9 +164,11 @@ document.getElementById("scale").addEventListener("input", function(){
 // フォント読み込み
 async function loadFont(){
 
-    await document.fonts.load('80px "PixelMplus"');
+    await document.fonts.load('80px "DotGothic16"');
 
-    if(!document.fonts.check('80px "PixelMplus"')){
+ctx.font = '80px "DotGothic16", sans-serif';
+
+    if(!document.fonts.check('80px "DotGothic16"')){
         throw new Error("フォントの読み込みに失敗しました");
     }
 }
@@ -173,7 +179,7 @@ async function generate(){
     const text = document.getElementById("text").value;
     const scale = parseInt(document.getElementById("scale").value);
 
-    const out = document.getElementById("out");
+    const out = document.getlementById("out");
     const btn = document.getElementById("generateBtn");
 
     if(!text){
@@ -187,7 +193,8 @@ async function generate(){
     try {
 
         // フォント読み込み完了を待つ
-        await loadFont();
+        await document.fonts.ready;
+await document.fonts.load('80px "DotGothic16"');
 
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d", {
