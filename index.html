@@ -3,21 +3,15 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌝🌚西文字ジェネレーター</title>
+
+<!-- Google Fonts : DotGothic16 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <h6>eito8n v1.10
-<title>🌝🌚西文字ジェネレーター</title>
 
 <style>
-@font-face {
-    font-family: "PixelMplus";
-    src: url("https://cdn.jsdelivr.net/gh/itouhiro/PixelMplus@master/PixelMplus10-Bold.ttf") format("truetype");
-    font-weight: 700;
-    font-display: block;
-}
-
 * {
     box-sizing: border-box;
 }
@@ -73,6 +67,10 @@ button {
 
 button:hover {
     background: #666;
+}
+
+button:disabled {
+    opacity: 0.5;
 }
 
 label {
@@ -155,23 +153,14 @@ min="2" max="10" value="10">
 
 <script>
 
-// スライダー
+// スライダー表示
 document.getElementById("scale").addEventListener("input", function(){
+
     document.getElementById("scaleValue").textContent =
         this.value + "マス";
+
 });
 
-// フォント読み込み
-async function loadFont(){
-
-    await document.fonts.load('80px "DotGothic16"');
-
-ctx.font = '80px "DotGothic16", sans-serif';
-
-    if(!document.fonts.check('80px "DotGothic16"')){
-        throw new Error("フォントの読み込みに失敗しました");
-    }
-}
 
 // メイン生成処理
 async function generate(){
@@ -179,7 +168,7 @@ async function generate(){
     const text = document.getElementById("text").value;
     const scale = parseInt(document.getElementById("scale").value);
 
-    const out = document.getlementById("out");
+    const out = document.getElementById("out");
     const btn = document.getElementById("generateBtn");
 
     if(!text){
@@ -192,11 +181,16 @@ async function generate(){
 
     try {
 
-        // フォント読み込み完了を待つ
+        // DotGothic16の読み込みを待つ
         await document.fonts.ready;
-await document.fonts.load('80px "DotGothic16"');
+        await document.fonts.load('80px "DotGothic16"');
+
+        if(!document.fonts.check('80px "DotGothic16"')){
+            throw new Error("フォント読み込み失敗");
+        }
 
         const canvas = document.createElement("canvas");
+
         const ctx = canvas.getContext("2d", {
             willReadFrequently: true
         });
@@ -205,7 +199,7 @@ await document.fonts.load('80px "DotGothic16"');
         const fontSize = 80;
         const cellSize = 100;
 
-        // 改行を含めて文字を分割
+        // 文字を1文字ずつ分割
         const chars = [...text];
 
         // キャンバスサイズ
@@ -216,8 +210,8 @@ await document.fonts.load('80px "DotGothic16"');
         ctx.fillStyle = "black";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // PixelMplus設定
-        ctx.font = `80px "PixelMplus"`;
+        // DotGothic16
+        ctx.font = `80px "DotGothic16"`;
         ctx.fillStyle = "white";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -300,7 +294,7 @@ await document.fonts.load('80px "DotGothic16"');
         console.error(error);
 
         out.textContent =
-            "フォントの読み込みに失敗しました。\nインターネット接続を確認してね。";
+            "フォントの読み込みに失敗しました。\nインターネット接続を確認してください。";
 
     } finally {
 
@@ -310,7 +304,8 @@ await document.fonts.load('80px "DotGothic16"');
     }
 }
 
-// コピー
+
+// コピー機能
 async function copyResult(){
 
     const result = document.getElementById("out").textContent;
@@ -323,6 +318,7 @@ async function copyResult(){
     try {
 
         await navigator.clipboard.writeText(result);
+
         alert("コピーしました！LINEに貼り付けできます！");
 
     } catch(e) {
