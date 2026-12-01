@@ -4,14 +4,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<h6><a href="https://GitHub.com">リポジトリ</a>
+<a href="https://example.com">Youtube for 京進タブレット</a></h6>
 <title>🌝🌚西文字ジェネレーター</title>
 
-<!-- Google Fonts : DotGothic16 -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-
 <style>
+@font-face {
+    font-family: "Misaki";
+    src: url("./misaki.ttf") format("truetype");
+    font-weight: normal;
+}
+
 * {
     box-sizing: border-box;
 }
@@ -53,6 +56,28 @@ textarea {
     resize: vertical;
 }
 
+label {
+    display: block;
+    margin-top: 16px;
+    margin-bottom: 7px;
+    opacity: 0.85;
+    font-size: 14px;
+}
+
+select {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: #2a2a2a;
+    color: white;
+    font-size: 16px;
+}
+
+input {
+    width: 100%;
+}
+
 button {
     width: 100%;
     margin-top: 12px;
@@ -73,17 +98,6 @@ button:disabled {
     opacity: 0.5;
 }
 
-label {
-    display: block;
-    margin-top: 12px;
-    opacity: 0.8;
-    font-size: 14px;
-}
-
-input {
-    width: 100%;
-}
-
 .output {
     margin-top: 16px;
     background: black;
@@ -92,8 +106,17 @@ input {
     overflow-x: auto;
     white-space: pre;
     font-family: monospace;
-    line-height: 1;
     font-size: 12px;
+    line-height: 1.1;
+    min-height: 30px;
+}
+
+.output.ios-emoji {
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Apple Color Emoji",
+        sans-serif;
 }
 
 .copy {
@@ -102,6 +125,12 @@ input {
 
 .copy:hover {
     background: #218456;
+}
+
+.status {
+    margin-top: 10px;
+    font-size: 12px;
+    opacity: 0.7;
 }
 
 h6 {
@@ -125,176 +154,254 @@ h6 {
 placeholder="どんな文字でも変換できます
 （例：西くん何してるの？）"></textarea>
 
-<label>
-ドットサイズ<br>
-（10にすると横10マス。小さいほど細かく描画）
-</label>
+<label>絵文字の表示モード</label>
 
-<input id="scale" type="range"
-min="2" max="10" value="10">
+<select id="emojiMode">
+    <option value="text">テキスト（端末標準）</option>
+    <option value="ios">iOS絵文字（Apple端末向け）</option>
+</select>
 
-<div style="text-align:center;margin-top:5px">
-<span id="scaleValue">10マス</span>
+<label>文字の濃さ</label>
+
+<input id="threshold"
+type="range" min="1" max="254" value="80">
+
+<div style="text-align:center">
+    <span id="thresholdValue">80</span>
 </div>
 
 <button id="generateBtn" onclick="generate()">
 生成
 </button>
 
+<div class="status" id="status">
+フォント読み込み待機中...
+</div>
+
 <div class="output" id="out"></div>
 
 <button class="copy" onclick="copyResult()">
-生成結果をコピー
+結果をコピー
 </button>
 
-<h6>2026/11/30(月)</h6>
 
 </div>
 
 <script>
 
-// スライダー表示
-document.getElementById("scale").addEventListener("input", function(){
+// 絵文字
+const MOON_WHITE = "🌝";
+const MOON_BLACK = "🌚";
 
-    document.getElementById("scaleValue").textContent =
-        this.value + "マス";
+// 8x8ドット設定
+const FONT_SIZE = 8;
+const CELL_SIZE = 8;
 
+// LINE向け横幅
+const OUTPUT_WIDTH = 10;
+
+// スライダー
+const threshold = document.getElementById("threshold");
+
+threshold.addEventListener("input", function() {
+    document.getElementById("thresholdValue").textContent =
+        this.value;
 });
 
+// 表示モード変更
+document.getElementById("emojiMode")
+.addEventListener("change", updateMode);
 
-// メイン生成処理
-async function generate(){
+function updateMode() {
 
-    const text = document.getElementById("text").value;
-    const scale = parseInt(document.getElementById("scale").value);
+    const mode =
+        document.getElementById("emojiMode").value;
 
     const out = document.getElementById("out");
-    const btn = document.getElementById("generateBtn");
 
-    if(!text){
+    out.classList.toggle(
+        "ios-emoji",
+        mode === "ios"
+    );
+}
+
+// フォント読み込み
+async function loadFont() {
+
+    const font = new FontFace(
+        "Misaki",
+        'url("./misaki.ttf")'
+    );
+
+    await font.load();
+
+    document.fonts.add(font);
+
+    return true;
+}
+
+// メイン生成処理
+async function generate() {
+
+    const text =
+        document.getElementById("text").value;
+
+    const limit =
+        parseInt(threshold.value);
+
+    const out =
+        document.getElementById("out");
+
+    const btn =
+        document.getElementById("generateBtn");
+
+    const status =
+        document.getElementById("status");
+
+    if (!text) {
         out.textContent = "";
         return;
     }
 
     btn.disabled = true;
-    btn.textContent = "フォント読み込み中...";
+    btn.textContent = "生成中...";
 
     try {
 
-        // DotGothic16の読み込みを待つ
-        await document.fonts.ready;
-        await document.fonts.load('80px "DotGothic16"');
+        // フォント読み込み
+        status.textContent =
+            "美咲フォントを読み込み中...";
 
-        if(!document.fonts.check('80px "DotGothic16"')){
-            throw new Error("フォント読み込み失敗");
-        }
+        await loadFont();
 
-        const canvas = document.createElement("canvas");
+        await document.fonts.load(
+            '8px "Misaki"'
+        );
+
+        // 8x8キャンバス
+        const canvas =
+            document.createElement("canvas");
+
+        canvas.width = CELL_SIZE;
+        canvas.height = CELL_SIZE;
 
         const ctx = canvas.getContext("2d", {
             willReadFrequently: true
         });
 
         // 描画設定
-        const fontSize = 80;
-        const cellSize = 100;
-
-        // 文字を1文字ずつ分割
-        const chars = [...text];
-
-        // キャンバスサイズ
-        canvas.width = cellSize;
-        canvas.height = Math.max(1, chars.length) * cellSize;
-
-        // 背景
         ctx.fillStyle = "black";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // DotGothic16
-        ctx.font = `80px "DotGothic16"`;
+        ctx.fillRect(
+            0,
+            0,
+            CELL_SIZE,
+            CELL_SIZE
+        );
+
+        ctx.font = '8px "Misaki"';
         ctx.fillStyle = "white";
+
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        // 1文字ずつ縦に描画
-        chars.forEach((char, index) => {
-
-            if(char === "\n" || char === "\r"){
-                return;
-            }
-
-            ctx.fillText(
-                char,
-                cellSize / 2,
-                index * cellSize + cellSize / 2
-            );
-
-        });
-
-        // 画像データ取得
-        const img = ctx.getImageData(
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        ).data;
+        // 文字ごとに8x8ドット化
+        const chars = [...text];
 
         let result = "";
 
-        // 🌝🌚変換
-        for(let y = 0; y < canvas.height; y += scale){
+        for (const char of chars) {
 
-            let line = "";
+            // 改行
+            if (char === "\n") {
 
-            for(let x = 0; x < canvas.width; x += scale){
+                result +=
+                    MOON_BLACK.repeat(OUTPUT_WIDTH) + "\n";
 
-                let total = 0;
-                let count = 0;
-
-                // マス内の平均輝度
-                for(let dy = 0; dy < scale; dy++){
-
-                    for(let dx = 0; dx < scale; dx++){
-
-                        const px = x + dx;
-                        const py = y + dy;
-
-                        if(px >= canvas.width || py >= canvas.height){
-                            continue;
-                        }
-
-                        const i = (py * canvas.width + px) * 4;
-
-                        const brightness =
-                            img[i] * 0.299 +
-                            img[i + 1] * 0.587 +
-                            img[i + 2] * 0.114;
-
-                        total += brightness;
-                        count++;
-
-                    }
-                }
-
-                const average = total / count;
-
-                // 明るさ判定
-                line += average > 45 ? "🌝" : "🌚";
-
+                continue;
             }
 
-            result += line + "\n";
+            if (char === "\r") {
+                continue;
+            }
 
+            // 背景をリセット
+            ctx.fillStyle = "black";
+
+            ctx.fillRect(
+                0,
+                0,
+                CELL_SIZE,
+                CELL_SIZE
+            );
+
+            // 文字を8x8で描画
+            ctx.font = '8px "Misaki"';
+            ctx.fillStyle = "white";
+
+            ctx.fillText(
+                char,
+                CELL_SIZE / 2,
+                CELL_SIZE / 2
+            );
+
+            // ピクセルデータ
+            const data = ctx.getImageData(
+                0,
+                0,
+                CELL_SIZE,
+                CELL_SIZE
+            ).data;
+
+            // 8行に変換
+            for (let y = 0; y < CELL_SIZE; y++) {
+
+                let line = "";
+
+                // 左側余白
+                line += MOON_BLACK;
+
+                for (let x = 0; x < CELL_SIZE; x++) {
+
+                    const index =
+                        (y * CELL_SIZE + x) * 4;
+
+                    const brightness =
+                        data[index + 3];
+
+                    line += brightness >= limit
+                        ? MOON_WHITE
+                        : MOON_BLACK;
+                }
+
+                // 右側余白
+                line += MOON_BLACK;
+
+                result += line + "\n";
+            }
+
+            // 文字間隔
+            result +=
+                MOON_BLACK.repeat(OUTPUT_WIDTH) + "\n";
         }
 
         out.textContent = result;
 
-    } catch(error) {
+        updateMode();
+
+        status.textContent =
+            "生成完了！ 美咲フォント 8×8";
+
+    } catch (error) {
 
         console.error(error);
 
         out.textContent =
-            "フォントの読み込みに失敗しました。\nインターネット接続を確認してください。";
+            "フォントの読み込みに失敗しました。\n" +
+            "misaki.ttfがindex.htmlと同じ場所にあるか確認してください。";
+
+        status.textContent =
+            "フォント読み込みエラー";
 
     } finally {
 
@@ -304,13 +411,13 @@ async function generate(){
     }
 }
 
-
 // コピー機能
-async function copyResult(){
+async function copyResult() {
 
-    const result = document.getElementById("out").textContent;
+    const result =
+        document.getElementById("out").textContent;
 
-    if(!result){
+    if (!result) {
         alert("先に生成してください！");
         return;
     }
@@ -319,16 +426,21 @@ async function copyResult(){
 
         await navigator.clipboard.writeText(result);
 
-        alert("コピーしました！LINEに貼り付けできます！");
+        alert(
+            "コピーしました！\nLINEに貼り付けできます！"
+        );
 
-    } catch(e) {
+    } catch (error) {
 
-        const temp = document.createElement("textarea");
+        const temp =
+            document.createElement("textarea");
 
         temp.value = result;
+
         document.body.appendChild(temp);
 
         temp.select();
+
         document.execCommand("copy");
 
         temp.remove();
@@ -337,6 +449,12 @@ async function copyResult(){
 
     }
 }
+
+// 初期表示
+updateMode();
+
+document.getElementById("status").textContent =
+    "美咲フォントを使用します";
 
 </script>
 
