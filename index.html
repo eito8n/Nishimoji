@@ -203,19 +203,25 @@ async function loadFont() {
   fontReady = true;
 }
 
+
 function drawCharacter(ctx, char, width) {
   const size = width - 2;
 
   ctx.clearRect(0, 0, width, width);
-
   ctx.fillStyle = "black";
   ctx.fillRect(0, 0, width, width);
 
-  ctx.font = `${size}px "Misaki"`;
+  if (width === 10) {
+    // 横10個：美咲フォント
+    ctx.font = '8px "Misaki"';
+  } else {
+    // 高解像度：システムフォント
+    ctx.font = `${size}px sans-serif`;
+  }
+
   ctx.fillStyle = "white";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-
   ctx.fillText(char, width / 2, width / 2);
 
   const image = ctx.getImageData(0, 0, width, width);
@@ -243,6 +249,7 @@ function drawCharacter(ctx, char, width) {
 
   return lines.join("\n");
 }
+
 
 function updateMode() {
   output.classList.toggle(
